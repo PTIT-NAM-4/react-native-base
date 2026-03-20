@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useThemeColor } from '@/hooks/use-theme-color';
 import { AuthController } from '@/src/controllers/auth-controller';
 import { ScoreController } from '@/src/controllers/score-controller';
 import { Account } from '@/src/models/account';
@@ -11,6 +12,8 @@ import { StudentScoreView } from '@/src/models/score';
 export default function LoginScoreView() {
   const authController = useMemo(() => new AuthController(), []);
   const scoreController = useMemo(() => new ScoreController(), []);
+  const borderColor = useThemeColor({}, 'icon');
+  const tintColor = useThemeColor({}, 'tint');
 
   const [username, setUsername] = useState('s001');
   const [password, setPassword] = useState('123456');
@@ -44,61 +47,75 @@ export default function LoginScoreView() {
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="title">Đăng nhập</ThemedText>
-      <ThemedText style={styles.helperText}>Tài khoản mẫu: s001 / 123456</ThemedText>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {!account ? (
+          <View style={styles.loginBlock}>
+            <TextInput
+              style={[styles.loginInput, { borderColor }]}
+              placeholder="Username"
+              placeholderTextColor={borderColor}
+              autoCapitalize="none"
+              value={username}
+              onChangeText={setUsername}
+            />
+            <TextInput
+              style={[styles.loginInput, { borderColor }]}
+              placeholder="Password"
+              placeholderTextColor={borderColor}
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
 
-      {!account ? (
-        <>
-          <TextInput
-            style={styles.input}
-            placeholder="Username"
-            autoCapitalize="none"
-            value={username}
-            onChangeText={setUsername}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+            <Pressable
+              style={[styles.loginButton, { backgroundColor: tintColor }]}
+              disabled={isLoading}
+              onPress={onLogin}>
+              <ThemedText type="defaultSemiBold" lightColor="#fff" darkColor="#fff">
+                {isLoading ? 'Đang đăng nhập...' : 'Login'}
+              </ThemedText>
+            </Pressable>
 
-          <Pressable style={styles.button} disabled={isLoading} onPress={onLogin}>
-            <ThemedText type="defaultSemiBold">{isLoading ? 'Đang đăng nhập...' : 'Login'}</ThemedText>
-          </Pressable>
-        </>
-      ) : (
-        <>
-          <ThemedText type="subtitle">Xin chào, {account.username}</ThemedText>
-          <ThemedText>Role: {account.role}</ThemedText>
+            <ThemedText style={styles.helperText}></ThemedText>
+          </View>
+        ) : (
+          <>
+            <View style={[styles.card, { borderColor }]}>
+              <ThemedText type="subtitle">Xin chào, {account.username}</ThemedText>
+              <ThemedText>Vai trò: {account.role}</ThemedText>
+            </View>
 
-          {studentScores ? (
-            <>
-              <ThemedText>Mã SV: {studentScores.student.code}</ThemedText>
-              <ThemedText>Họ tên: {studentScores.student.name}</ThemedText>
-              <ThemedText>Lớp: {studentScores.student.className}</ThemedText>
+            {studentScores ? (
+              <View style={[styles.card, { borderColor }]}>
+                <ThemedText type="subtitle">Thông tin sinh viên</ThemedText>
+                <ThemedText>Mã SV: {studentScores.student.code}</ThemedText>
+                <ThemedText>Họ tên: {studentScores.student.name}</ThemedText>
+                <ThemedText>Lớp: {studentScores.student.className}</ThemedText>
 
-              <FlatList
-                data={studentScores.scores}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={styles.list}
-                ListEmptyComponent={<ThemedText>Chưa có điểm.</ThemedText>}
-                renderItem={({ item }) => (
-                  <View style={styles.scoreItem}>
-                    <ThemedText type="defaultSemiBold">{item.subject}</ThemedText>
-                    <ThemedText>{item.score}</ThemedText>
-                  </View>
-                )}
-              />
-            </>
-          ) : null}
+                <View style={styles.list}>
+                  <ThemedText type="subtitle">Bảng điểm</ThemedText>
+                  {studentScores.scores.length === 0 ? (
+                    <ThemedText>Chưa có điểm.</ThemedText>
+                  ) : (
+                    studentScores.scores.map((item) => (
+                      <View key={item.id} style={[styles.scoreItem, { borderColor }]}>
+                        <ThemedText type="defaultSemiBold">{item.subject}</ThemedText>
+                        <ThemedText>{item.score}</ThemedText>
+                      </View>
+                    ))
+                  )}
+                </View>
+              </View>
+            ) : null}
 
-          <Pressable style={styles.button} onPress={onLogout}>
-            <ThemedText type="defaultSemiBold">Logout</ThemedText>
-          </Pressable>
-        </>
-      )}
+            <Pressable style={[styles.button, styles.logoutButton, { borderColor }]} onPress={onLogout}>
+              <ThemedText type="defaultSemiBold" style={{ color: tintColor }}>
+                Logout
+              </ThemedText>
+            </Pressable>
+          </>
+        )}
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -106,33 +123,64 @@ export default function LoginScoreView() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 16,
+    paddingHorizontal: 16,
+  },
+  content: {
+    flexGrow: 1,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  loginBlock: {
+    marginTop: 12,
     gap: 10,
   },
   helperText: {
     opacity: 0.7,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  card: {
+    // borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    gap: 10,
   },
   input: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  loginInput: {
+    borderBottomWidth: 1,
+    paddingHorizontal: 4,
+    paddingVertical: 10,
+    fontSize: 20,
+  },
+  loginButton: {
+    borderRadius: 24,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
   },
   button: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: 'center',
   },
+  logoutButton: {
+    marginTop: 4,
+  },
   list: {
-    gap: 8,
-    paddingTop: 8,
-    paddingBottom: 12,
+    gap: 10,
+    paddingTop: 6,
   },
   scoreItem: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     flexDirection: 'row',
